@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Story {
+  id           Int           @id @default(autoincrement())
+  title        String
+  summary      String?
+  published    Boolean       @default(false)
+  startSceneId Int?          @unique
+  startScene   Scene?        @relation("StoryStartScene", fields: [startSceneId], references: [id], onDelete: SetNull)
+  scenes       Scene[]       @relation("StoryScenes")
+  playthroughs Playthrough[]
+}
+
+model Scene {
+  id             Int           @id @default(autoincrement())
+  storyId        Int
+  story          Story         @relation("StoryScenes", fields: [storyId], references: [id], onDelete: Cascade)
+  startedStory   Story?        @relation("StoryStartScene")
+  title          String
+  body           String
+  isEnding       Boolean       @default(false)
+  outgoing       Choice[]      @relation("ChoiceFromScene")
+  incoming       Choice[]      @relation("ChoiceToScene")
+  playthroughs   Playthrough[]
+}
+
+model Choice {
+  id         Int    @id @default(autoincrement())
+  label      String
+  fromSceneId Int
+  toSceneId  Int
+  fromScene  Scene  @relation("ChoiceFromScene", fields: [fromSceneId], references: [id], onDelete: Cascade)
+  toScene    Scene  @relation("ChoiceToScene", fields: [toSceneId], references: [id], onDelete: Restrict)
+}
+
+model Playthrough {
+  id             Int   @id @default(autoincrement())
+  storyId        Int
+  currentSceneId Int
+  story          Story @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  currentScene   Scene @relation(fields: [currentSceneId], references: [id], onDelete: Restrict)
+}
