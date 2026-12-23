@@ -11,6 +11,11 @@ export function errorHandler(err, req, res, next) {
     return res.status(404).json({ error: "Record not found." });
   }
 
+  if (err?.code === "P2003") {
+  return res.status(409).json({
+    error: "Cannot delete this scene while other choices still point to it.",
+  });
+  }
   const status = err?.status ?? err?.statusCode;
   if (Number.isInteger(status) && status >= 400 && status < 500) {
     return res.status(status).json({ error: err.message || "Request failed." });
