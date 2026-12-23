@@ -163,12 +163,13 @@ Request:
 ```
 
 Creates a playthrough on the story's start scene. Returns `201 Created` with
-the playthrough and current scene, or `400` if the story has no start scene.
+the playthrough and current scene (including its outgoing choices), or `400`
+with `{ "error": "Story has no start scene." }` if the story has no start scene.
 
 ### `GET /api/plays/:id`
 
 Returns `200` with the playthrough, current scene, and choices available from
-that scene, or `404`.
+that scene, or `404` if the playthrough does not exist.
 
 ### `POST /api/plays/:id/choices`
 
