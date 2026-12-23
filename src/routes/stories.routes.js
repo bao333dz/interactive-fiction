@@ -93,3 +93,84 @@ storiesRouter.get("/:id", async (req, res, next) => {
     return next(err);
   }
 });
+
+// PATCH /api/stories/:id — update metadata, published state, or startSceneId
+storiesRouter.patch("/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return next(createHttpError(400, "Invalid story id"));
+    }
+
+    const data = {};
+
+    if (req.body?.title !== undefined) {
+      const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+      if (!title) return next(createHttpError(400, "Title cannot be empty"));
+      data.title = title;
+    }
+
+    if (req.body?.summary !== undefined) {
+      if (typeof req.body.summary !== "string") {
+        return next(createHttpError(400, "Summary must be a string"));
+      }
+      data.summary = req.body.summary.trim();
+    }
+
+    if (req.body?.published !== undefined) {
+      if (typeof req.body.published !== "boolean") {
+        return next(createHttpError(400, "published must be a boolean"));
+      }
+      data.published = req.body.published;
+    }
+
+    if (req.body?.startSceneId !== undefined) {
+      if (req.body.startSceneId === null) {
+        data.startSceneId = null;
+      } else {
+        const startSceneId = parsePositiveInt(req.body.startSceneId);
+        if (!startSceneId) {
+          return next(createHttpError(400, "Invalid startSceneId"));
+        }
+        const scene = await prisma.scene.findUnique({
+          where: { id: startSceneId },
+          select: { id: true, storyId: true },
+        });
+        if (!scene || scene.storyId !== id) {
+          return next(
+            createHttpError(400, "startSceneId must reference a scene in this story"),
+          );
+        }
+        data.startSceneId = startSceneId;
+      }
+    }
+
+    if (Object.keys(data).length === 0) {
+      return next(createHttpError(400, "No valid fields provided to update"));
+    }
+
+    const updated = await prisma.story.update({
+      where: { id },
+      data,
+    });
+
+    return res.json(updated);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// DELETE /api/stories/:id — delete story (returns 204)
+storiesRouter.delete("/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return next(createHttpError(400, "Invalid story id"));
+    }
+
+    await prisma.story.delete({ where: { id } });
+    return res.status(204).send();
+  } catch (err) {
+    return next(err);
+  }
+});
