@@ -1,4 +1,5 @@
 import { apiRequest, showLoading, showError, clearStatus } from "../api.js";
+import { bindSceneEditors, renderSceneEditor } from "./sceneEditor.js";
 
 export async function renderStoryEditor(container, storyId) {
   if (!storyId) {
@@ -61,45 +62,12 @@ export async function renderStoryEditor(container, storyId) {
 
         <section class="scenes-section">
           <h2>Scenes (${scenes.length})</h2>
-          ${scenes
-            .map(
-              (scene) => `
-              <article class="card scene-card" data-scene-id="${scene.id}">
-                <h3>#${scene.id} ${escapeHtml(scene.title)} ${scene.isEnding ? "(Ending)" : ""}</h3>
-                <p>${escapeHtml(scene.body || "")}</p>
-                <button type="button" class="delete-scene-btn" data-id="${scene.id}">Delete Scene</button>
-
-                <h4>Outgoing Choices</h4>
-                <ul>
-                  ${(scene.outgoing ?? [])
-                    .map(
-                      (c) =>
-                        `<li>${escapeHtml(c.label)} → Scene #${c.toSceneId}</li>`,
-                    )
-                    .join("")}
-                </ul>
-
-                <form class="add-choice-form" data-from-id="${scene.id}">
-                  <input name="label" placeholder="Choice label" required />
-                  <select name="toSceneId" required>
-                    <option value="">Target scene...</option>
-                    ${scenes
-                      .map(
-                        (target) =>
-                          `<option value="${target.id}">#${target.id} ${escapeHtml(target.title)}</option>`,
-                      )
-                      .join("")}
-                  </select>
-                  <button type="submit">Add Choice</button>
-                </form>
-              </article>
-            `,
-            )
-            .join("")}
+          ${scenes.map((scene) => renderSceneEditor(scene, scenes)).join("")}
         </section>
       `;
 
       bindEvents(story);
+      bindSceneEditors(contentEl, loadAndRender, statusEl);
     } catch (err) {
       showError(statusEl, err);
     }
@@ -159,35 +127,6 @@ export async function renderStoryEditor(container, storyId) {
       }
     });
 
-    contentEl.querySelectorAll(".delete-scene-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const sceneId = Number(btn.dataset.id);
-        try {
-          await apiRequest(`/api/scenes/${sceneId}`, { method: "DELETE" });
-          await loadAndRender();
-        } catch (err) {
-          showError(statusEl, err);
-        }
-      });
-    });
-
-    contentEl.querySelectorAll(".add-choice-form").forEach((form) => {
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fromId = Number(form.dataset.fromId);
-        const label = form.label.value.trim();
-        const toSceneId = Number(form.toSceneId.value);
-        try {
-          await apiRequest(`/api/scenes/${fromId}/choices`, {
-            method: "POST",
-            body: { label, toSceneId },
-          });
-          await loadAndRender();
-        } catch (err) {
-          showError(statusEl, err);
-        }
-      });
-    });
   }
 
   await loadAndRender();
