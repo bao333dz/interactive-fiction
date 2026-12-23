@@ -1,10 +1,11 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
-import choicesRouter from "./routes/choices.routes.js";
+import { errorHandler } from "./middleware/errorHandler.js";
 import { storiesRouter } from "./routes/stories.routes.js";
+import { scenesRouter } from "./routes/scenes.routes.js";
+import choicesRouter from "./routes/choices.routes.js";
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(currentDirectory, "../public");
@@ -20,7 +21,10 @@ export function createApp() {
   });
 
   app.use("/api/stories", storiesRouter);
+  app.use("/api/scenes", scenesRouter);
   app.use("/api", choicesRouter);
+  // app.use("/api/plays", playsRouter);
+
   app.use(notFound);
   app.use(errorHandler);
 
