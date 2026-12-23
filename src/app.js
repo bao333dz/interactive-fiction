@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { storiesRouter } from "./routes/stories.routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,11 +38,11 @@ export function createApp() {
   });
 
   // Mount routers in later steps:
-  // app.use("/api/stories", storiesRouter);
   // app.use("/api/scenes", scenesRouter);
   // app.use("/api/choices", choicesRouter);
   // app.use("/api/plays", playsRouter);
 
+  app.use("/api/stories", storiesRouter);
   app.use(notFound);
   app.use(errorHandler);
 
