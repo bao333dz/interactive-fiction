@@ -1,0 +1,168 @@
+import { Router } from "express";
+import { prisma } from "../db.js";
+
+export const scenesRouter = Router();
+
+function parsePositiveInt(value) {
+  if (!/^\d+$/.test(String(value))) return null;
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function createHttpError(statusCode, message, details) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  if (details !== undefined) err.details = details;
+  return err;
+}
+
+// POST /api/scenes — create a scene inside a story
+scenesRouter.post("/", async (req, res, next) => {
+  try {
+    const storyId = parsePositiveInt(req.body?.storyId);
+    const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
+    const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
+    const isEnding = Boolean(req.body?.isEnding);
+
+    if (!storyId) {
+      return next(createHttpError(400, "Valid storyId is required"));
+    }
+    if (!title) {
+      return next(createHttpError(400, "Title is required"));
+    }
+
+    const story = await prisma.story.findUnique({
+      where: { id: storyId },
+      select: { id: true },
+    });
+    if (!story) {
+      return next(createHttpError(404, "Story not found"));
+    }
+
+    const scene = await prisma.scene.create({
+      data: {
+        storyId,
+        title,
+        body,
+        isEnding,
+      },
+    });
+
+    return res.status(201).json(scene);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/scenes?storyId=1 — list scenes (optionally filtered by storyId)
+scenesRouter.get("/", async (req, res, next) => {
+  try {
+    const where = {};
+    if (req.query.storyId !== undefined) {
+      const storyId = parsePositiveInt(req.query.storyId);
+      if (!storyId) {
+        return next(createHttpError(400, "Invalid storyId query parameter"));
+      }
+      where.storyId = storyId;
+    }
+
+    const scenes = await prisma.scene.findMany({
+      where,
+      orderBy: { id: "asc" },
+      include: {
+        outgoing: { orderBy: { id: "asc" } },
+      },
+    });
+
+    return res.json({ items: scenes });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// GET /api/scenes/:id — read single scene with outgoing choices
+scenesRouter.get("/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return next(createHttpError(400, "Invalid scene id"));
+    }
+
+    const scene = await prisma.scene.findUnique({
+      where: { id },
+      include: {
+        outgoing: { orderBy: { id: "asc" } },
+      },
+    });
+
+    if (!scene) {
+      return next(createHttpError(404, "Scene not found"));
+    }
+
+    return res.json(scene);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// PATCH /api/scenes/:id — update scene fields
+scenesRouter.patch("/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return next(createHttpError(400, "Invalid scene id"));
+    }
+
+    const data = {};
+    if (req.body?.title !== undefined) {
+      const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
+      if (!title) {
+        return next(createHttpError(400, "Title cannot be empty"));
+      }
+      data.title = title;
+    }
+    if (req.body?.body !== undefined) {
+      if (typeof req.body.body !== "string") {
+        return next(createHttpError(400, "Body must be a string"));
+      }
+      data.body = req.body.body;
+    }
+    if (req.body?.isEnding !== undefined) {
+      if (typeof req.body.isEnding !== "boolean") {
+        return next(createHttpError(400, "isEnding must be a boolean"));
+      }
+      data.isEnding = req.body.isEnding;
+    }
+
+    if (Object.keys(data).length === 0) {
+      return next(createHttpError(400, "No valid fields provided to update"));
+    }
+
+    const updated = await prisma.scene.update({
+      where: { id },
+      data,
+    });
+
+    return res.json(updated);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// DELETE /api/scenes/:id — delete scene (returns 204)
+scenesRouter.delete("/:id", async (req, res, next) => {
+  try {
+    const id = parsePositiveInt(req.params.id);
+    if (!id) {
+      return next(createHttpError(400, "Invalid scene id"));
+    }
+
+    await prisma.scene.delete({
+      where: { id },
+    });
+
+    return res.status(204).send();
+  } catch (err) {
+    return next(err);
+  }
+}); 
