@@ -59,6 +59,92 @@ router.post("/scenes/:id/choices", async (req, res) => {
   return res.status(201).json(choice);
 });
 
+router.patch("/choices/:id", async (req, res) => {
+  const choiceId = parsePathId(req.params.id);
+  if (choiceId === null) {
+    return res.status(400).json({ error: "Choice id must be a positive integer." });
+  }
+
+  const body = req.body;
+  if (
+    body === null ||
+    typeof body !== "object" ||
+    Array.isArray(body)
+  ) {
+    return res.status(400).json({ error: "A JSON object with choice fields is required." });
+  }
+
+  const fields = Object.keys(body);
+  if (
+    fields.length === 0 ||
+    fields.some((field) => !["label", "toSceneId"].includes(field))
+  ) {
+    return res.status(400).json({
+      error: "Provide at least one supported field: label or toSceneId.",
+    });
+  }
+
+  const data = {};
+  if (Object.hasOwn(body, "label")) {
+    if (typeof body.label !== "string" || body.label.trim() === "") {
+      return res.status(400).json({ error: "label must be a non-empty string." });
+    }
+    data.label = body.label.trim();
+  }
+
+  const choice = await prisma.choice.findUnique({
+    where: { id: choiceId },
+    select: {
+      id: true,
+      fromScene: { select: { storyId: true } },
+    },
+  });
+
+  if (!choice) {
+    return res.status(404).json({ error: "Choice not found." });
+  }
+
+  if (Object.hasOwn(body, "toSceneId")) {
+    if (!Number.isSafeInteger(body.toSceneId) || body.toSceneId < 1) {
+      return res.status(400).json({ error: "toSceneId must be a positive integer." });
+    }
+
+    const targetScene = await prisma.scene.findUnique({
+      where: { id: body.toSceneId },
+      select: { id: true, storyId: true },
+    });
+
+    if (!targetScene) {
+      return res.status(404).json({ error: "Target scene not found." });
+    }
+
+    if (choice.fromScene.storyId !== targetScene.storyId) {
+      return res.status(400).json({
+        error: "Choice target must belong to the same story as its source scene.",
+      });
+    }
+
+    data.toSceneId = targetScene.id;
+  }
+
+  const updatedChoice = await prisma.choice.update({
+    where: { id: choiceId },
+    data,
+  });
+
+  return res.status(200).json(updatedChoice);
+});
+
+router.delete("/choices/:id", async (req, res) => {
+  const choiceId = parsePathId(req.params.id);
+  if (choiceId === null) {
+    return res.status(400).json({ error: "Choice id must be a positive integer." });
+  }
+
+  await prisma.choice.delete({ where: { id: choiceId } });
+  return res.status(204).end();
+});
+
 function parsePathId(value) {
   if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) {
     return null;

@@ -89,10 +89,55 @@ test("creates same-story choices and rejects cross-story targets", async () => {
       error: "Choice target must belong to the same story as its source scene.",
     });
 
+    const updateResponse = await fetch(
+      `${baseUrl}/api/choices/${createdChoice.id}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          label: "Continue carefully",
+          toSceneId: sameStoryTarget.id,
+        }),
+      },
+    );
+
+    assert.equal(updateResponse.status, 200);
+    const updatedChoice = await updateResponse.json();
+    assert.equal(updatedChoice.label, "Continue carefully");
+    assert.equal(updatedChoice.toSceneId, sameStoryTarget.id);
+
+    const crossStoryUpdateResponse = await fetch(
+      `${baseUrl}/api/choices/${createdChoice.id}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toSceneId: otherStoryTarget.id }),
+      },
+    );
+
+    assert.equal(crossStoryUpdateResponse.status, 400);
+    const unchangedChoice = await prisma.choice.findUnique({
+      where: { id: createdChoice.id },
+    });
+    assert.equal(unchangedChoice.toSceneId, sameStoryTarget.id);
+
+    const deleteResponse = await fetch(
+      `${baseUrl}/api/choices/${createdChoice.id}`,
+      { method: "DELETE" },
+    );
+    assert.equal(deleteResponse.status, 204);
+    assert.equal(await deleteResponse.text(), "");
+
+    const missingChoiceResponse = await fetch(
+      `${baseUrl}/api/choices/${createdChoice.id}`,
+      { method: "DELETE" },
+    );
+    assert.equal(missingChoiceResponse.status, 404);
+
     const sourceChoices = await prisma.choice.findMany({
       where: { fromSceneId: sourceScene.id },
     });
-    assert.equal(sourceChoices.length, 1);
+    assert.equal(sourceChoices.length, 0);
   } finally {
     if (server.listening) {
       await new Promise((resolve) => server.close(resolve));
