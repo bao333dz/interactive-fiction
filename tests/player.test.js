@@ -26,5 +26,6 @@ test("renders the ending screen without choice buttons", () => {
 
   assert.match(html, /class="player-ending"/);
   assert.match(html, /The End/);
+  assert.match(html, /class="play-again-btn">Play Again/);
   assert.doesNotMatch(html, /player-choice-btn/);
 });

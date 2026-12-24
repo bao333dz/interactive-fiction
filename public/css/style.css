@@ -249,6 +249,20 @@ button:disabled {
   list-style: none;
 }
 
+.existing-stories-section {
+  margin-top: 3rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.existing-stories-section h2 {
+  margin-bottom: 0.45rem;
+}
+
+.existing-stories-section p {
+  margin-bottom: 0;
+}
+
 .story-item {
   display: flex;
   align-items: center;
@@ -548,6 +562,10 @@ body.player-mode #app {
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.play-again-btn {
+  margin-top: 1rem;
 }
 
 @media (max-width: 620px) {

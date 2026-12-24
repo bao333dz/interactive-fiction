@@ -19,17 +19,7 @@ export async function renderPlayerView(container, storyId) {
   });
   let playthrough;
 
-  showLoading(statusElement, "Starting story...");
-  try {
-    playthrough = await apiRequest("/api/plays", {
-      method: "POST",
-      body: { storyId: Number(storyId) },
-    });
-    clearStatus(statusElement);
-    renderCurrentScene();
-  } catch (error) {
-    showError(statusElement, error);
-  }
+  await startPlaythrough();
 
   function renderCurrentScene() {
     backgroundElement.src = playthrough.currentScene.imageUrl;
@@ -38,6 +28,36 @@ export async function renderPlayerView(container, storyId) {
     sceneElement.querySelectorAll(".player-choice-btn").forEach((button) => {
       button.addEventListener("click", () => moveToChoice(button));
     });
+
+    sceneElement
+      .querySelector(".play-again-btn")
+      ?.addEventListener("click", (event) => {
+        startPlaythrough(event.currentTarget);
+      });
+  }
+
+  async function startPlaythrough(restartButton) {
+    if (restartButton) {
+      restartButton.disabled = true;
+    }
+
+    showLoading(
+      statusElement,
+      restartButton ? "Starting a new playthrough..." : "Starting story...",
+    );
+    try {
+      playthrough = await apiRequest("/api/plays", {
+        method: "POST",
+        body: { storyId: Number(storyId) },
+      });
+      clearStatus(statusElement);
+      renderCurrentScene();
+    } catch (error) {
+      showError(statusElement, error);
+      if (restartButton) {
+        restartButton.disabled = false;
+      }
+    }
   }
 
   async function moveToChoice(selectedButton) {
@@ -78,7 +98,10 @@ export function renderPlayerScene(scene) {
       <p class="player-scene-text">${escapeHtml(scene.body ?? "")}</p>
       ${
         scene.isEnding
-          ? '<section class="player-ending" role="status"><h3>The End</h3></section>'
+          ? `<section class="player-ending" role="status">
+              <h3>The End</h3>
+              <button type="button" class="play-again-btn">Play Again</button>
+            </section>`
           : choices.length > 0
             ? `<div class="player-choices">
                 ${choices
