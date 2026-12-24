@@ -79,3 +79,80 @@ playsRouter.get("/:id", async (req, res, next) => {
     return next(error);
   }
 });
+
+// POST /api/plays/:id/choices — move a playthrough to a chosen scene
+playsRouter.post("/:id/choices", async (req, res, next) => {
+  try {
+    const playthroughId = parsePositiveInt(req.params.id);
+    if (!playthroughId) {
+      return next(createHttpError(400, "Invalid playthrough id"));
+    }
+
+    const choiceId = parsePositiveInt(req.body?.choiceId);
+    if (!choiceId) {
+      return next(createHttpError(400, "Valid choiceId is required"));
+    }
+
+    const playthrough = await prisma.playthrough.findUnique({
+      where: { id: playthroughId },
+      select: { id: true, storyId: true, currentSceneId: true },
+    });
+    if (!playthrough) {
+      return next(createHttpError(404, "Playthrough not found"));
+    }
+
+    const choice = await prisma.choice.findUnique({
+      where: { id: choiceId },
+      select: {
+        id: true,
+        fromSceneId: true,
+        toSceneId: true,
+        fromScene: { select: { storyId: true } },
+        toScene: { select: { storyId: true } },
+      },
+    });
+    if (!choice) {
+      return next(createHttpError(404, "Choice not found"));
+    }
+
+    if (choice.fromSceneId !== playthrough.currentSceneId) {
+      return next(
+        createHttpError(409, "Choice is not available from the current scene."),
+      );
+    }
+
+    if (
+      choice.fromScene.storyId !== playthrough.storyId ||
+      choice.toScene.storyId !== playthrough.storyId
+    ) {
+      return next(
+        createHttpError(409, "Choice must belong to the same story as the playthrough."),
+      );
+    }
+
+    const move = await prisma.playthrough.updateMany({
+      where: {
+        id: playthrough.id,
+        currentSceneId: playthrough.currentSceneId,
+      },
+      data: { currentSceneId: choice.toSceneId },
+    });
+    if (move.count !== 1) {
+      return next(
+        createHttpError(409, "Playthrough has already moved. Reload and try again."),
+      );
+    }
+
+    const updated = await prisma.playthrough.findUnique({
+      where: { id: playthrough.id },
+      include: currentSceneInclude,
+    });
+    if (!updated) {
+      return next(createHttpError(404, "Playthrough not found"));
+    }
+
+    return res.json(updated);
+  } catch (error) {
+    return next(error);
+  }
+});
