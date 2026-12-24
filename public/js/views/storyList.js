@@ -41,26 +41,7 @@ export async function renderStoryList(container) {
         return;
       }
       clearStatus(statusEl);
-      listEl.innerHTML = items
-        .map(
-          (story) => `
-          <li class="story-item card">
-            <div>
-              <h3>${escapeHtml(story.title)}</h3>
-              <p>${escapeHtml(story.summary || "No summary.")}</p>
-              <small>
-                Scenes: ${story._count?.scenes ?? 0} |
-                Status: ${story.published ? "Published" : "Draft"}
-              </small>
-            </div>
-            <div class="story-actions">
-              <a href="#/stories/${story.id}/edit">Edit</a>
-              <a href="#/stories/${story.id}/play">Play</a>
-            </div>
-          </li>
-        `
-        )
-        .join("");
+      listEl.innerHTML = renderStoryListItems(items);
     } catch (err) {
       showError(statusEl, err);
     }
@@ -96,6 +77,30 @@ export async function renderStoryList(container) {
   });
 
   await loadStories();
+}
+
+export function renderStoryListItems(items) {
+  return items
+    .map(
+      (story, index) => `
+          <li class="story-item card">
+            <div>
+              <small>Story #${items.length - index}</small>
+              <h3>${escapeHtml(story.title)}</h3>
+              <p>${escapeHtml(story.summary || "No summary.")}</p>
+              <small>
+                Scenes: ${story._count?.scenes ?? 0} |
+                Status: ${story.published ? "Published" : "Draft"}
+              </small>
+            </div>
+            <div class="story-actions">
+              <a href="#/stories/${story.id}/edit">Edit</a>
+              <a href="#/stories/${story.id}/play">Play</a>
+            </div>
+          </li>
+        `,
+    )
+    .join("");
 }
 
 function escapeHtml(str) {

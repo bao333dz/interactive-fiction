@@ -37,8 +37,8 @@ export async function renderStoryEditor(container, storyId) {
               <option value="">-- None --</option>
               ${scenes
                 .map(
-                  (s) =>
-                    `<option value="${s.id}" ${story.startSceneId === s.id ? "selected" : ""}>#${s.id} ${escapeHtml(s.title)}</option>`,
+                  (s, index) =>
+                    `<option value="${s.id}" ${story.startSceneId === s.id ? "selected" : ""}>#${index + 1} ${escapeHtml(s.title)}</option>`,
                 )
                 .join("")}
             </select>

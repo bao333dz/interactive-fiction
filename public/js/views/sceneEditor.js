@@ -5,9 +5,10 @@ import {
 } from "../components/choiceEditor.js";
 
 export function renderSceneEditor(scene, scenes) {
+  const sceneNumber = scenes.findIndex((item) => item.id === scene.id) + 1;
   return `
     <article class="card scene-card" data-scene-id="${scene.id}">
-      <h3>#${scene.id} ${escapeHtml(scene.title)} ${scene.isEnding ? "(Ending)" : ""}</h3>
+      <h3>#${sceneNumber} ${escapeHtml(scene.title)} ${scene.isEnding ? "(Ending)" : ""}</h3>
       <p>${escapeHtml(scene.body || "")}</p>
       <img
         class="scene-image-preview"

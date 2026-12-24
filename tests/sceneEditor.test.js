@@ -12,10 +12,16 @@ test("renders a required editable background URL and escaped preview", () => {
       isEnding: false,
       outgoing: [],
     },
-    [],
+    [
+      { id: 12, title: "Forest" },
+      { id: 27, title: "Clearing" },
+    ],
   );
 
+  assert.match(html, /<h3>#1 Forest/);
   assert.match(html, /class="scene-image-form" data-id="12"/);
   assert.match(html, /name="imageUrl" type="url".*required/s);
   assert.match(html, /caption=&quot;forest&quot;/);
+  assert.match(html, /<option value="12"[^>]*>\s*#1 Forest\s*<\/option>/);
+  assert.match(html, /<option value="27"[^>]*>\s*#2 Clearing\s*<\/option>/);
 });

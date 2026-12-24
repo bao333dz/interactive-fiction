@@ -125,9 +125,9 @@ function getStatusElement(element) {
 function renderSceneOptions(scenes, selectedSceneId = null) {
   return scenes
     .map(
-      (scene) => `
+      (scene, index) => `
         <option value="${scene.id}" ${scene.id === selectedSceneId ? "selected" : ""}>
-          #${scene.id} ${escapeHtml(scene.title)}
+          #${index + 1} ${escapeHtml(scene.title)}
         </option>
       `,
     )
