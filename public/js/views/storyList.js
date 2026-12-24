@@ -19,6 +19,10 @@ export async function renderStoryList(container) {
         <p id="create-story-status" role="status"></p>
       </form>
 
+      <section class="existing-stories-section" aria-labelledby="existing-stories-heading">
+        <h2 id="existing-stories-heading">Browse Existing Stories</h2>
+        <p>Choose <strong>Play</strong> on a story below to begin, or choose <strong>Edit</strong> to see how it is made.</p>
+      </section>
       <div id="stories-status" role="status">Loading stories...</div>
       <ul id="stories-container" class="story-list"></ul>
     </section>
