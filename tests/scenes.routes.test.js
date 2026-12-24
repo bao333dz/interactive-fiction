@@ -45,6 +45,38 @@ test("requires a valid image URL when creating or updating a scene", async () =>
     const scene = await createResponse.json();
     assert.equal(scene.imageUrl, "https://example.com/background.jpg");
 
+    const storyAfterFirstScene = await prisma.story.findUnique({
+      where: { id: storyId },
+      select: { startSceneId: true },
+    });
+    assert.equal(storyAfterFirstScene.startSceneId, scene.id);
+
+    const playResponse = await fetch(`${baseUrl}/api/plays`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ storyId }),
+    });
+    assert.equal(playResponse.status, 201);
+    assert.equal((await playResponse.json()).currentSceneId, scene.id);
+
+    const secondSceneResponse = await fetch(`${baseUrl}/api/scenes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        storyId,
+        title: "Another scene",
+        body: "The existing start scene stays selected.",
+        imageUrl: "https://example.com/another-background.jpg",
+      }),
+    });
+    assert.equal(secondSceneResponse.status, 201);
+
+    const storyAfterSecondScene = await prisma.story.findUnique({
+      where: { id: storyId },
+      select: { startSceneId: true },
+    });
+    assert.equal(storyAfterSecondScene.startSceneId, scene.id);
+
     const updateResponse = await fetch(`${baseUrl}/api/scenes/${scene.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },

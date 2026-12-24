@@ -38,7 +38,7 @@ scenesRouter.post("/", async (req, res, next) => {
 
     const story = await prisma.story.findUnique({
       where: { id: storyId },
-      select: { id: true },
+      select: { id: true, startSceneId: true },
     });
     if (!story) {
       return next(createHttpError(404, "Story not found"));
@@ -53,6 +53,13 @@ scenesRouter.post("/", async (req, res, next) => {
         isEnding,
       },
     });
+
+    if (!story.startSceneId) {
+      await prisma.story.updateMany({
+        where: { id: storyId, startSceneId: null },
+        data: { startSceneId: scene.id },
+      });
+    }
 
     return res.status(201).json(scene);
   } catch (err) {

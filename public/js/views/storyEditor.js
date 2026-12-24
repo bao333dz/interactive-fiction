@@ -9,7 +9,7 @@ export async function renderStoryEditor(container, storyId) {
 
   container.innerHTML = `
     <section class="story-editor-view">
-      <p><a href="#/">← Back to Stories</a> | <a href="#/stories/${storyId}/play">Play</a></p>
+      <p><a href="#/">← Back to Stories</a></p>
       <div id="editor-status" role="status">Loading story...</div>
       <div id="editor-content"></div>
     </section>
@@ -27,6 +27,15 @@ export async function renderStoryEditor(container, storyId) {
 
       contentEl.innerHTML = `
         <h1>Edit: ${escapeHtml(story.title)}</h1>
+        <p>
+          ${
+            story.startSceneId
+              ? `<a href="#/stories/${storyId}/play">Play Story</a>`
+              : scenes.length > 0
+                ? "Choose a start scene to enable playing this story."
+                : "Add a scene to enable playing this story."
+          }
+        </p>
 
         <form id="story-meta-form" class="card">
           <label>Title <input name="title" value="${escapeAttr(story.title)}" required /></label>

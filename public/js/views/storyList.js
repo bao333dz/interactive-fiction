@@ -95,7 +95,15 @@ export function renderStoryListItems(items) {
             </div>
             <div class="story-actions">
               <a href="#/stories/${story.id}/edit">Edit</a>
-              <a href="#/stories/${story.id}/play">Play</a>
+              ${
+                story.startSceneId
+                  ? `<a href="#/stories/${story.id}/play">Play</a>`
+                  : `<span aria-disabled="true">${
+                      story._count?.scenes > 0
+                        ? "Choose a start scene to enable Play"
+                        : "Add a scene to enable Play"
+                    }</span>`
+              }
             </div>
           </li>
         `,
