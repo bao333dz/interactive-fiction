@@ -127,6 +127,10 @@ test("starts and reads playthroughs using the story start scene", async () => {
     assert.deepEqual(await staleChoiceResponse.json(), {
       error: "Choice is not available from the current scene.",
     });
+    const playthroughAfterStaleChoice = await prisma.playthrough.findUnique({
+      where: { id: playthrough.id },
+    });
+    assert.equal(playthroughAfterStaleChoice.currentSceneId, nextScene.id);
 
     const crossStoryChoiceResponse = await fetch(
       `${baseUrl}/api/plays/${playthrough.id}/choices`,
@@ -140,11 +144,10 @@ test("starts and reads playthroughs using the story start scene", async () => {
     assert.deepEqual(await crossStoryChoiceResponse.json(), {
       error: "Choice must belong to the same story as the playthrough.",
     });
-
-    const unchangedPlaythrough = await prisma.playthrough.findUnique({
+    const playthroughAfterCrossStoryChoice = await prisma.playthrough.findUnique({
       where: { id: playthrough.id },
     });
-    assert.equal(unchangedPlaythrough.currentSceneId, nextScene.id);
+    assert.equal(playthroughAfterCrossStoryChoice.currentSceneId, nextScene.id);
 
     const invalidMoveResponse = await fetch(
       `${baseUrl}/api/plays/${playthrough.id}/choices`,
