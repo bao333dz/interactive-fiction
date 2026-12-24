@@ -1,0 +1,100 @@
+import { apiRequest, clearStatus, showError, showLoading } from "../api.js";
+
+export async function renderPlayerView(container, storyId) {
+  container.innerHTML = `
+    <section class="player-view">
+      <p><a href="#/">Back to Stories</a></p>
+      <h1>Play Story #${Number(storyId)}</h1>
+      <div id="player-status" role="status">Starting story...</div>
+      <div id="player-scene"></div>
+    </section>
+  `;
+
+  const statusElement = container.querySelector("#player-status");
+  const sceneElement = container.querySelector("#player-scene");
+  let playthrough;
+
+  showLoading(statusElement, "Starting story...");
+  try {
+    playthrough = await apiRequest("/api/plays", {
+      method: "POST",
+      body: { storyId: Number(storyId) },
+    });
+    clearStatus(statusElement);
+    renderCurrentScene();
+  } catch (error) {
+    showError(statusElement, error);
+  }
+
+  function renderCurrentScene() {
+    sceneElement.innerHTML = renderPlayerScene(playthrough.currentScene);
+    sceneElement.querySelectorAll(".player-choice-btn").forEach((button) => {
+      button.addEventListener("click", () => moveToChoice(button));
+    });
+  }
+
+  async function moveToChoice(selectedButton) {
+    const buttons = sceneElement.querySelectorAll(".player-choice-btn");
+    if (selectedButton.disabled) {
+      return;
+    }
+
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    showLoading(statusElement, "Loading next scene...");
+
+    try {
+      playthrough = await apiRequest(
+        `/api/plays/${playthrough.id}/choices`,
+        {
+          method: "POST",
+          body: { choiceId: Number(selectedButton.dataset.choiceId) },
+        },
+      );
+      clearStatus(statusElement);
+      renderCurrentScene();
+    } catch (error) {
+      showError(statusElement, error);
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
+  }
+}
+
+export function renderPlayerScene(scene) {
+  const choices = scene.outgoing ?? [];
+  return `
+    <article class="card player-scene">
+      <h2>${escapeHtml(scene.title)}</h2>
+      <p class="player-scene-text">${escapeHtml(scene.body ?? "")}</p>
+      ${
+        scene.isEnding
+          ? '<section class="player-ending" role="status"><h3>The End</h3></section>'
+          : choices.length > 0
+            ? `<div class="player-choices">
+                ${choices
+                  .map(
+                    (choice) => `
+                      <button type="button" class="player-choice-btn" data-choice-id="${choice.id}">
+                        ${escapeHtml(choice.label)}
+                      </button>
+                    `,
+                  )
+                  .join("")}
+              </div>`
+            : "<p>No choices are available from this scene.</p>"
+      }
+    </article>
+  `;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}

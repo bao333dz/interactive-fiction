@@ -50,6 +50,28 @@ test("starts and reads playthroughs using the story start scene", async () => {
       },
     });
 
+    const otherStory = await prisma.story.create({
+      data: { title: `Play route test other story ${randomUUID()}` },
+    });
+    storyIds.push(otherStory.id);
+
+    const otherStoryScene = await prisma.scene.create({
+      data: {
+        storyId: otherStory.id,
+        title: "Other story scene",
+        body: "This scene belongs to another story.",
+      },
+    });
+    sceneIds.push(otherStoryScene.id);
+
+    const crossStoryChoice = await prisma.choice.create({
+      data: {
+        label: "Cross story",
+        fromSceneId: nextScene.id,
+        toSceneId: otherStoryScene.id,
+      },
+    });
+
     const storyWithoutStart = await prisma.story.create({
       data: { title: `Play route test without start ${randomUUID()}` },
     });
@@ -77,6 +99,60 @@ test("starts and reads playthroughs using the story start scene", async () => {
     assert.equal(readPlaythrough.id, playthrough.id);
     assert.equal(readPlaythrough.currentScene.id, startScene.id);
     assert.equal(readPlaythrough.currentScene.outgoing[0].id, choice.id);
+
+    const moveResponse = await fetch(
+      `${baseUrl}/api/plays/${playthrough.id}/choices`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choiceId: choice.id }),
+      },
+    );
+    assert.equal(moveResponse.status, 200);
+    const movedPlaythrough = await moveResponse.json();
+    assert.equal(movedPlaythrough.currentSceneId, nextScene.id);
+    assert.equal(movedPlaythrough.currentScene.id, nextScene.id);
+
+    const staleChoiceResponse = await fetch(
+      `${baseUrl}/api/plays/${playthrough.id}/choices`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choiceId: choice.id }),
+      },
+    );
+    assert.equal(staleChoiceResponse.status, 409);
+    assert.deepEqual(await staleChoiceResponse.json(), {
+      error: "Choice is not available from the current scene.",
+    });
+
+    const crossStoryChoiceResponse = await fetch(
+      `${baseUrl}/api/plays/${playthrough.id}/choices`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choiceId: crossStoryChoice.id }),
+      },
+    );
+    assert.equal(crossStoryChoiceResponse.status, 409);
+    assert.deepEqual(await crossStoryChoiceResponse.json(), {
+      error: "Choice must belong to the same story as the playthrough.",
+    });
+
+    const unchangedPlaythrough = await prisma.playthrough.findUnique({
+      where: { id: playthrough.id },
+    });
+    assert.equal(unchangedPlaythrough.currentSceneId, nextScene.id);
+
+    const invalidMoveResponse = await fetch(
+      `${baseUrl}/api/plays/${playthrough.id}/choices`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choiceId: 0 }),
+      },
+    );
+    assert.equal(invalidMoveResponse.status, 400);
 
     const noStartResponse = await fetch(`${baseUrl}/api/plays`, {
       method: "POST",
