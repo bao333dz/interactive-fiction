@@ -24,6 +24,7 @@ model Scene {
   startedStory   Story?        @relation("StoryStartScene")
   title          String
   body           String
+  imageUrl       String        @default("https://placehold.co/1600x900/111827/ffffff?text=Scene+Background")
   isEnding       Boolean       @default(false)
   outgoing       Choice[]      @relation("ChoiceFromScene")
   incoming       Choice[]      @relation("ChoiceToScene")

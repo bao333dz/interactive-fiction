@@ -56,6 +56,15 @@ export async function renderStoryEditor(container, storyId) {
           <h2>Add Scene</h2>
           <label>Title <input name="title" required /></label>
           <label>Body <textarea name="body" rows="3"></textarea></label>
+          <label>
+            Background image URL
+            <input
+              name="imageUrl"
+              type="url"
+              required
+              placeholder="https://example.com/image.jpg"
+            />
+          </label>
           <label><input type="checkbox" name="isEnding" /> Ending scene</label>
           <button type="submit">Add Scene</button>
         </form>
@@ -118,6 +127,7 @@ export async function renderStoryEditor(container, storyId) {
             storyId,
             title: f.title.value.trim(),
             body: f.body.value.trim(),
+            imageUrl: f.imageUrl.value.trim(),
             isEnding: f.isEnding.checked,
           },
         });

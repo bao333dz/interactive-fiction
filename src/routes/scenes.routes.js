@@ -22,6 +22,8 @@ scenesRouter.post("/", async (req, res, next) => {
     const storyId = parsePositiveInt(req.body?.storyId);
     const title = typeof req.body?.title === "string" ? req.body.title.trim() : "";
     const body = typeof req.body?.body === "string" ? req.body.body.trim() : "";
+    const imageUrl =
+      typeof req.body?.imageUrl === "string" ? req.body.imageUrl.trim() : "";
     const isEnding = Boolean(req.body?.isEnding);
 
     if (!storyId) {
@@ -29,6 +31,9 @@ scenesRouter.post("/", async (req, res, next) => {
     }
     if (!title) {
       return next(createHttpError(400, "Title is required"));
+    }
+    if (!isHttpUrl(imageUrl)) {
+      return next(createHttpError(400, "A valid HTTP or HTTPS imageUrl is required"));
     }
 
     const story = await prisma.story.findUnique({
@@ -44,6 +49,7 @@ scenesRouter.post("/", async (req, res, next) => {
         storyId,
         title,
         body,
+        imageUrl,
         isEnding,
       },
     });
@@ -127,6 +133,16 @@ scenesRouter.patch("/:id", async (req, res, next) => {
       }
       data.body = req.body.body;
     }
+    if (req.body?.imageUrl !== undefined) {
+      const imageUrl =
+        typeof req.body.imageUrl === "string" ? req.body.imageUrl.trim() : "";
+      if (!isHttpUrl(imageUrl)) {
+        return next(
+          createHttpError(400, "imageUrl must be a valid HTTP or HTTPS URL"),
+        );
+      }
+      data.imageUrl = imageUrl;
+    }
     if (req.body?.isEnding !== undefined) {
       if (typeof req.body.isEnding !== "boolean") {
         return next(createHttpError(400, "isEnding must be a boolean"));
@@ -165,4 +181,16 @@ scenesRouter.delete("/:id", async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
-}); 
+});
+
+function isHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      Boolean(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}

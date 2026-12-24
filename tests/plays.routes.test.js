@@ -91,6 +91,7 @@ test("starts and reads playthroughs using the story start scene", async () => {
     assert.equal(playthrough.storyId, story.id);
     assert.equal(playthrough.currentSceneId, startScene.id);
     assert.equal(playthrough.currentScene.id, startScene.id);
+    assert.equal(playthrough.currentScene.imageUrl, startScene.imageUrl);
     assert.equal(playthrough.currentScene.outgoing[0].id, choice.id);
 
     const readResponse = await fetch(`${baseUrl}/api/plays/${playthrough.id}`);
@@ -98,6 +99,7 @@ test("starts and reads playthroughs using the story start scene", async () => {
     const readPlaythrough = await readResponse.json();
     assert.equal(readPlaythrough.id, playthrough.id);
     assert.equal(readPlaythrough.currentScene.id, startScene.id);
+    assert.equal(readPlaythrough.currentScene.imageUrl, startScene.imageUrl);
     assert.equal(readPlaythrough.currentScene.outgoing[0].id, choice.id);
 
     const moveResponse = await fetch(
