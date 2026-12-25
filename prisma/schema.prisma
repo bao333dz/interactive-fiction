@@ -26,6 +26,7 @@ model Scene {
   body           String
   imageUrl       String        @default("https://placehold.co/1600x900/111827/ffffff?text=Scene+Background")
   isEnding       Boolean       @default(false)
+  endingType     String?
   outgoing       Choice[]      @relation("ChoiceFromScene")
   incoming       Choice[]      @relation("ChoiceToScene")
   playthroughs   Playthrough[]

@@ -355,6 +355,28 @@ button:disabled {
   justify-self: start;
 }
 
+.scene-ending-form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid rgba(241, 220, 180, 0.18);
+  border-radius: 4px;
+  background: rgba(17, 21, 17, 0.38);
+}
+
+.scene-ending-form > button {
+  justify-self: start;
+}
+
+.ending-type-field {
+  width: 100%;
+}
+
+.scene-card > .delete-scene-btn {
+  margin-top: 0.85rem;
+}
+
 .choice-editor {
   margin-top: 1.5rem;
   padding-top: 0.4rem;

@@ -29,3 +29,15 @@ test("renders the ending screen without choice buttons", () => {
   assert.match(html, /class="play-again-btn">Play Again/);
   assert.doesNotMatch(html, /player-choice-btn/);
 });
+
+test("renders and escapes a custom ending type", () => {
+  const html = renderPlayerScene({
+    title: "The end",
+    body: "The story is over.",
+    isEnding: true,
+    endingType: "Secret <ending>",
+    outgoing: [],
+  });
+
+  assert.match(html, /<h3>Secret &lt;ending&gt;<\/h3>/);
+});

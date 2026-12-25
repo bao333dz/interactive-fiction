@@ -25,6 +25,17 @@ scenesRouter.post("/", async (req, res, next) => {
     const imageUrl =
       typeof req.body?.imageUrl === "string" ? req.body.imageUrl.trim() : "";
     const isEnding = Boolean(req.body?.isEnding);
+    if (
+      req.body?.endingType !== undefined &&
+      req.body.endingType !== null &&
+      typeof req.body.endingType !== "string"
+    ) {
+      return next(createHttpError(400, "endingType must be a string"));
+    }
+    const endingType =
+      typeof req.body?.endingType === "string"
+        ? req.body.endingType.trim() || null
+        : null;
 
     if (!storyId) {
       return next(createHttpError(400, "Valid storyId is required"));
@@ -51,6 +62,7 @@ scenesRouter.post("/", async (req, res, next) => {
         body,
         imageUrl,
         isEnding,
+        endingType: isEnding ? endingType : null,
       },
     });
 
@@ -127,6 +139,14 @@ scenesRouter.patch("/:id", async (req, res, next) => {
     }
 
     const data = {};
+    const currentScene = await prisma.scene.findUnique({
+      where: { id },
+      select: { id: true, isEnding: true },
+    });
+    if (!currentScene) {
+      return next(createHttpError(404, "Scene not found"));
+    }
+
     if (req.body?.title !== undefined) {
       const title = typeof req.body.title === "string" ? req.body.title.trim() : "";
       if (!title) {
@@ -155,6 +175,22 @@ scenesRouter.patch("/:id", async (req, res, next) => {
         return next(createHttpError(400, "isEnding must be a boolean"));
       }
       data.isEnding = req.body.isEnding;
+    }
+    if (
+      req.body?.endingType !== undefined &&
+      req.body.endingType !== null &&
+      typeof req.body.endingType !== "string"
+    ) {
+      return next(createHttpError(400, "endingType must be a string"));
+    }
+    const isEnding = data.isEnding ?? currentScene.isEnding;
+    if (!isEnding) {
+      data.endingType = null;
+    } else if (req.body?.endingType !== undefined) {
+      data.endingType =
+        typeof req.body.endingType === "string"
+          ? req.body.endingType.trim() || null
+          : null;
     }
 
     if (Object.keys(data).length === 0) {

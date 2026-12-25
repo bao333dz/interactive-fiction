@@ -24,4 +24,23 @@ test("renders a required editable background URL and escaped preview", () => {
   assert.match(html, /caption=&quot;forest&quot;/);
   assert.match(html, /<option value="12"[^>]*>\s*#1 Forest\s*<\/option>/);
   assert.match(html, /<option value="27"[^>]*>\s*#2 Clearing\s*<\/option>/);
+  assert.match(html, /class="ending-type-field" hidden/);
+});
+
+test("shows the ending type field for existing ending scenes", () => {
+  const html = renderSceneEditor(
+    {
+      id: 8,
+      title: "Hidden door",
+      body: "The ending.",
+      imageUrl: "https://example.com/background.jpg",
+      isEnding: true,
+      endingType: "Secret ending",
+      outgoing: [],
+    },
+    [{ id: 8, title: "Hidden door" }],
+  );
+
+  assert.match(html, /class="ending-type-field">/);
+  assert.match(html, /value="Secret ending"/);
 });

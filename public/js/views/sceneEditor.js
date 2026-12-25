@@ -23,6 +23,24 @@ export function renderSceneEditor(scene, scenes) {
         </label>
         <button type="submit">Save background image</button>
       </form>
+      <form class="scene-ending-form" data-id="${scene.id}">
+        <label>
+          <input type="checkbox" name="isEnding" ${scene.isEnding ? "checked" : ""} />
+          Ending scene
+        </label>
+        <div class="ending-type-field"${scene.isEnding ? "" : " hidden"}>
+          <label>
+            Define your ending scene
+            <input
+              name="endingType"
+              type="text"
+              value="${escapeHtml(scene.endingType ?? "")}"
+              placeholder="e.g. Bad ending, Good ending, Secret ending"
+            />
+          </label>
+        </div>
+        <button type="submit">Save ending</button>
+      </form>
       <button type="button" class="delete-scene-btn" data-id="${scene.id}">Delete Scene</button>
 
       ${renderChoiceEditor(scene, scenes)}
@@ -31,6 +49,30 @@ export function renderSceneEditor(scene, scenes) {
 }
 
 export function bindSceneEditors(container, onChange, statusElement) {
+  container.querySelectorAll(".scene-ending-form").forEach((form) => {
+    const endingTypeField = form.querySelector(".ending-type-field");
+    form.elements.isEnding.addEventListener("change", () => {
+      endingTypeField.hidden = !form.elements.isEnding.checked;
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        await apiRequest(`/api/scenes/${form.dataset.id}`, {
+          method: "PATCH",
+          body: {
+            isEnding: form.elements.isEnding.checked,
+            endingType: form.elements.isEnding.checked
+              ? form.elements.endingType.value.trim()
+              : null,
+          },
+        });
+        await onChange();
+      } catch (error) {
+        showError(statusElement, error);
+      }
+    });
+  });
+
   container.querySelectorAll(".scene-image-form").forEach((form) => {
     form.addEventListener("submit", async (event) => {
       event.preventDefault();

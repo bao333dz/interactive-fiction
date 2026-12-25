@@ -80,7 +80,20 @@ export async function renderStoryEditor(container, storyId) {
               placeholder="https://example.com/image.jpg"
             />
           </label>
-          <label><input type="checkbox" name="isEnding" /> Ending scene</label>
+          <label>
+            <input type="checkbox" name="isEnding" />
+            Ending scene
+          </label>
+          <div class="ending-type-field" hidden>
+            <label>
+              Define your ending scene
+              <input
+                name="endingType"
+                type="text"
+                placeholder="e.g. Bad ending, Good ending, Secret ending"
+              />
+            </label>
+          </div>
           <button type="submit">Add Scene</button>
         </form>
 
@@ -100,6 +113,12 @@ export async function renderStoryEditor(container, storyId) {
   function bindEvents() {
     const metaForm = contentEl.querySelector("#story-meta-form");
     const metaStatus = contentEl.querySelector("#meta-status");
+    const createSceneForm = contentEl.querySelector("#create-scene-form");
+    const endingTypeField = createSceneForm.querySelector(".ending-type-field");
+
+    createSceneForm.elements.isEnding.addEventListener("change", () => {
+      endingTypeField.hidden = !createSceneForm.elements.isEnding.checked;
+    });
     const publishBtn = contentEl.querySelector("#publish-story-btn");
     const publishStatus = contentEl.querySelector("#publish-status");
     const publishErrorsEl = contentEl.querySelector("#publish-validation-errors");
@@ -156,7 +175,7 @@ export async function renderStoryEditor(container, storyId) {
       }
     });
 
-    contentEl.querySelector("#create-scene-form").addEventListener("submit", async (e) => {
+    createSceneForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.currentTarget;
       try {
@@ -168,6 +187,9 @@ export async function renderStoryEditor(container, storyId) {
             body: f.body.value.trim(),
             imageUrl: f.imageUrl.value.trim(),
             isEnding: f.isEnding.checked,
+            endingType: f.isEnding.checked
+              ? f.endingType.value.trim()
+              : null,
           },
         });
         await loadAndRender();

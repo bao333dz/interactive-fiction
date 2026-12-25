@@ -99,7 +99,7 @@ export function renderPlayerScene(scene) {
       ${
         scene.isEnding
           ? `<section class="player-ending" role="status">
-              <h3>The End</h3>
+                <h3>${escapeHtml(scene.endingType || "The End")}</h3>
               <button type="button" class="play-again-btn">Play Again</button>
             </section>`
           : choices.length > 0
