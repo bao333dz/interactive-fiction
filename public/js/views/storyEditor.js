@@ -56,10 +56,16 @@ export async function renderStoryEditor(container, storyId) {
             <input type="checkbox" name="published" ${story.published ? "checked" : ""} />
             Published
           </label>
-          <button type="submit">Save Story</button>
-          <button type="button" id="delete-story-btn">Delete Story</button>
+          <div class="story-meta-actions">
+            <button type="submit">Save Story</button>
+            <button type="button" id="publish-story-btn">Publish Story</button>
+            <button type="button" id="delete-story-btn">Delete Story</button>
+          </div>
           <p id="meta-status" role="status"></p>
+          <p id="publish-status" role="status"></p>
         </form>
+
+        <div id="publish-validation-errors"></div>
 
         <form id="create-scene-form" class="card">
           <h2>Add Scene</h2>
@@ -84,7 +90,7 @@ export async function renderStoryEditor(container, storyId) {
         </section>
       `;
 
-      bindEvents(story);
+      bindEvents();
       bindSceneEditors(contentEl, loadAndRender, statusEl);
     } catch (err) {
       showError(statusEl, err);
@@ -94,6 +100,9 @@ export async function renderStoryEditor(container, storyId) {
   function bindEvents() {
     const metaForm = contentEl.querySelector("#story-meta-form");
     const metaStatus = contentEl.querySelector("#meta-status");
+    const publishBtn = contentEl.querySelector("#publish-story-btn");
+    const publishStatus = contentEl.querySelector("#publish-status");
+    const publishErrorsEl = contentEl.querySelector("#publish-validation-errors");
 
     metaForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -114,6 +123,27 @@ export async function renderStoryEditor(container, storyId) {
         await loadAndRender();
       } catch (err) {
         showError(metaStatus, err);
+      }
+    });
+
+    publishBtn.addEventListener("click", async () => {
+      publishBtn.disabled = true;
+      clearStatus(publishStatus);
+      publishErrorsEl.innerHTML = "";
+      showLoading(publishStatus, "Validating & publishing...");
+
+      try {
+        const updated = await apiRequest(`/api/stories/${storyId}/publish`, {
+          method: "POST",
+        });
+        clearStatus(publishStatus);
+        publishStatus.textContent = `Published "${updated.title}".`;
+        await loadAndRender();
+      } catch (err) {
+        showError(publishStatus, err);
+        renderPublishValidationErrors(publishErrorsEl, err);
+      } finally {
+        publishBtn.disabled = false;
       }
     });
 
@@ -145,7 +175,6 @@ export async function renderStoryEditor(container, storyId) {
         showError(statusEl, err);
       }
     });
-
   }
 
   await loadAndRender();
@@ -162,4 +191,36 @@ function escapeHtml(str) {
 
 function escapeAttr(str) {
   return escapeHtml(str);
+}
+
+function renderPublishValidationErrors(container, err) {
+  const details = err?.details || err?.data?.details;
+  const issues = Array.isArray(details?.issues) ? details.issues : [];
+
+  if (issues.length === 0) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const itemsHtml = issues
+    .map((issue) => {
+      const sceneLabel =
+        issue.sceneId != null
+          ? `Scene #${escapeHtml(issue.sceneId)}${issue.title ? ` — ${escapeHtml(issue.title)}` : ""}`
+          : "Story";
+      return `
+        <li>
+          <strong>${sceneLabel}</strong>
+          <span> (${escapeHtml(issue.type)})</span>: ${escapeHtml(issue.message)}
+        </li>
+      `;
+    })
+    .join("");
+
+  container.innerHTML = `
+    <div class="card publish-errors" role="alert">
+      <h3>Cannot Publish — Fix Graph Issues First</h3>
+      <ul>${itemsHtml}</ul>
+    </div>
+  `;
 }
