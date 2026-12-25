@@ -41,6 +41,54 @@ storiesRouter.post("/", async (req, res, next) => {
   }
 });
 
+// POST /api/stories/:id/publish
+router.post("/:id/publish", async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "Invalid story id." });
+    }
+
+    const story = await prisma.story.findUnique({
+      where: { id },
+      include: {
+        scenes: {
+          include: {
+            outgoing: true,
+          },
+        },
+      },
+    });
+
+    if (!story) {
+      return res.status(404).json({ error: "Story not found." });
+    }
+
+    const validation = validateStoryGraph(story);
+    if (!validation.valid) {
+      return res.status(409).json({
+        error: "Story cannot be published due to graph validation errors.",
+        details: {
+          startSceneId: validation.startSceneId,
+          unreachable: validation.unreachable,
+          deadEnds: validation.deadEnds,
+          brokenChoices: validation.brokenChoices,
+          issues: validation.issues,
+        },
+      });
+    }
+
+    const publishedStory = await prisma.story.update({
+      where: { id },
+      data: { published: true },
+    });
+
+    return res.status(200).json(publishedStory);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/stories — list stories
 storiesRouter.get("/", async (req, res, next) => {
   try {
