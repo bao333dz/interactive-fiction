@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { prisma } from "../db.js";
+import { validateStoryGraph } from "../service/graphValidation.js";
 
 export const storiesRouter = Router();
 
@@ -42,7 +43,7 @@ storiesRouter.post("/", async (req, res, next) => {
 });
 
 // POST /api/stories/:id/publish
-router.post("/:id/publish", async (req, res, next) => {
+storiesRouter.post("/:id/publish", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {

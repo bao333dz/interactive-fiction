@@ -57,10 +57,38 @@ export function validateStoryGraph(story) {
       reason: "unreachable",
     }));
 
+  const reverseMap = new Map(scenes.map((scene) => [scene.id, []]));
+  for (const [fromSceneId, targets] of outgoingMap) {
+    for (const targetId of targets) {
+      reverseMap.get(targetId).push(fromSceneId);
+    }
+  }
+
+  const canReachEnding = new Set(
+    scenes.filter((scene) => scene.isEnding).map((scene) => scene.id),
+  );
+  const endingQueue = [...canReachEnding];
+  while (endingQueue.length > 0) {
+    const currentId = endingQueue.shift();
+    for (const previousId of reverseMap.get(currentId) || []) {
+      if (!canReachEnding.has(previousId)) {
+        canReachEnding.add(previousId);
+        endingQueue.push(previousId);
+      }
+    }
+  }
+
   const deadEnds = scenes
     .filter((scene) => {
+      if (scene.isEnding) {
+        return false;
+      }
+
       const targets = outgoingMap.get(scene.id) || [];
-      return !scene.isEnding && targets.length === 0;
+      return (
+        targets.length === 0 ||
+        (!canReachEnding.has(scene.id) && hasCycle(scene.id, outgoingMap))
+      );
     })
     .map((scene) => ({
       id: scene.id,
@@ -119,4 +147,24 @@ export function validateStoryGraph(story) {
     brokenChoices,
     issues,
   };
+}
+
+function hasCycle(startId, outgoingMap) {
+  const pending = [...(outgoingMap.get(startId) || [])];
+  const visited = new Set();
+
+  while (pending.length > 0) {
+    const currentId = pending.pop();
+    if (currentId === startId) {
+      return true;
+    }
+    if (visited.has(currentId)) {
+      continue;
+    }
+
+    visited.add(currentId);
+    pending.push(...(outgoingMap.get(currentId) || []));
+  }
+
+  return false;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateStoryGraph } from "../src/services/graphValidation.js";
+import { validateStoryGraph } from "../src/service/graphValidation.js";
 
 test("valid branching story ending at isEnding=true", () => {
   const result = validateStoryGraph({
