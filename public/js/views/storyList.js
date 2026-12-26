@@ -23,8 +23,37 @@ export async function renderStoryList(container) {
         <h2 id="existing-stories-heading">Browse Existing Stories</h2>
         <p>Choose <strong>Play</strong> on a story below to begin, or choose <strong>Edit</strong> to see how it is made.</p>
       </section>
+      <form id="story-filters" class="story-filters">
+        <label>
+          Search stories
+          <input type="search" name="q" placeholder="Search titles and summaries" />
+        </label>
+        <label>
+          Publication status
+          <select name="published">
+            <option value="">All stories</option>
+            <option value="true">Published</option>
+            <option value="false">Drafts</option>
+          </select>
+        </label>
+        <label>
+          Stories per page
+          <select name="perPage">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+          </select>
+        </label>
+        <button type="submit">Search</button>
+      </form>
       <div id="stories-status" role="status">Loading stories...</div>
       <ul id="stories-container" class="story-list"></ul>
+      <nav id="story-pagination" class="story-pagination" aria-label="Story list pages" hidden>
+        <button type="button" id="previous-page-btn">Previous</button>
+        <span id="pagination-label"></span>
+        <button type="button" id="next-page-btn">Next</button>
+      </nav>
     </section>
   `;
 
@@ -32,24 +61,69 @@ export async function renderStoryList(container) {
   const createStatus = container.querySelector("#create-story-status");
   const statusEl = container.querySelector("#stories-status");
   const listEl = container.querySelector("#stories-container");
+  const filtersForm = container.querySelector("#story-filters");
+  const paginationEl = container.querySelector("#story-pagination");
+  const paginationLabel = container.querySelector("#pagination-label");
+  const previousPageButton = container.querySelector("#previous-page-btn");
+  const nextPageButton = container.querySelector("#next-page-btn");
+  let page = 1;
+  let perPage = Number(filtersForm.elements.perPage.value);
 
   async function loadStories() {
     showLoading(statusEl, "Loading stories...");
     listEl.innerHTML = "";
     try {
-      const data = await apiRequest("/api/stories");
+      const params = new URLSearchParams({
+        page: String(page),
+        perPage: String(perPage),
+      });
+      const query = filtersForm.elements.q.value.trim();
+      const published = filtersForm.elements.published.value;
+      if (query) params.set("q", query);
+      if (published) params.set("published", published);
+
+      const data = await apiRequest(`/api/stories?${params}`);
       const items = data.items || [];
+      const pagination = data.pagination;
       if (items.length === 0) {
         clearStatus(statusEl);
-        statusEl.textContent = "No stories yet. Create one above!";
+        statusEl.textContent = query || published
+          ? "No stories match those filters."
+          : "No stories yet. Create one above!";
+        paginationEl.hidden = true;
         return;
       }
       clearStatus(statusEl);
-      listEl.innerHTML = renderStoryListItems(items);
+      listEl.innerHTML = renderStoryListItems(items, pagination);
+      paginationEl.hidden = pagination.totalPages <= 1;
+      paginationLabel.textContent =
+        `Page ${pagination.page} of ${pagination.totalPages} · ${pagination.totalItems} stories`;
+      previousPageButton.disabled = pagination.page <= 1;
+      nextPageButton.disabled = pagination.page >= pagination.totalPages;
     } catch (err) {
       showError(statusEl, err);
+      paginationEl.hidden = true;
     }
   }
+
+  filtersForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    page = 1;
+    perPage = Number(filtersForm.elements.perPage.value);
+    await loadStories();
+  });
+
+  previousPageButton.addEventListener("click", async () => {
+    if (page > 1) {
+      page -= 1;
+      await loadStories();
+    }
+  });
+
+  nextPageButton.addEventListener("click", async () => {
+    page += 1;
+    await loadStories();
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -83,13 +157,17 @@ export async function renderStoryList(container) {
   await loadStories();
 }
 
-export function renderStoryListItems(items) {
+export function renderStoryListItems(items, pagination = null) {
   return items
     .map(
       (story, index) => `
           <li class="story-item card">
             <div>
-              <small>Story #${items.length - index}</small>
+              <small>Story #${
+                pagination
+                  ? pagination.totalItems - (pagination.page - 1) * pagination.perPage - index
+                  : items.length - index
+              }</small>
               <h3>${escapeHtml(story.title)}</h3>
               <p>${escapeHtml(story.summary || "No summary.")}</p>
               <small>

@@ -10,6 +10,12 @@ function parsePositiveInt(value) {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
+function parseQueryPositiveInt(value, fallback) {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string") return null;
+  return parsePositiveInt(value);
+}
+
 function createHttpError(statusCode, message, details) {
   const err = new Error(message);
   err.statusCode = statusCode;
@@ -93,16 +99,70 @@ storiesRouter.post("/:id/publish", async (req, res, next) => {
 // GET /api/stories — list stories
 storiesRouter.get("/", async (req, res, next) => {
   try {
-    const stories = await prisma.story.findMany({
-      orderBy: { id: "desc" },
-      include: {
-        _count: {
-          select: { scenes: true },
+    const page = parseQueryPositiveInt(req.query.page, 1);
+    const perPage = parseQueryPositiveInt(req.query.perPage, 10);
+    if (!page || !perPage || perPage > 100) {
+      return next(
+        createHttpError(400, "page must be positive and perPage must be between 1 and 100"),
+      );
+    }
+
+    const skip = (page - 1) * perPage;
+    if (!Number.isSafeInteger(skip)) {
+      return next(createHttpError(400, "page is too large"));
+    }
+
+    let published;
+    if (req.query.published !== undefined) {
+      if (
+        typeof req.query.published !== "string" ||
+        !["true", "false"].includes(req.query.published)
+      ) {
+        return next(createHttpError(400, "published must be true or false"));
+      }
+      published = req.query.published === "true";
+    }
+
+    if (req.query.q !== undefined && typeof req.query.q !== "string") {
+      return next(createHttpError(400, "q must be a single string"));
+    }
+
+    const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const where = {};
+    if (published !== undefined) {
+      where.published = published;
+    }
+    if (query) {
+      where.OR = [
+        { title: { contains: query } },
+        { summary: { contains: query } },
+      ];
+    }
+
+    const [stories, totalItems] = await Promise.all([
+      prisma.story.findMany({
+        where,
+        orderBy: { id: "desc" },
+        skip,
+        take: perPage,
+        include: {
+          _count: {
+            select: { scenes: true },
+          },
         },
+      }),
+      prisma.story.count({ where }),
+    ]);
+
+    return res.json({
+      items: stories,
+      pagination: {
+        page,
+        perPage,
+        totalItems,
+        totalPages: Math.ceil(totalItems / perPage),
       },
     });
-
-    return res.json({ items: stories });
   } catch (err) {
     return next(err);
   }
