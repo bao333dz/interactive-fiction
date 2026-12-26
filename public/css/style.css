@@ -263,6 +263,31 @@ button:disabled {
   margin-bottom: 0;
 }
 
+.story-filters {
+  display: grid;
+  grid-template-columns: minmax(12rem, 2fr) minmax(9rem, 1fr) minmax(8rem, 0.7fr) auto;
+  align-items: end;
+  gap: 0.8rem;
+  margin-top: 1.5rem;
+}
+
+.story-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.5rem 0;
+  color: var(--muted);
+}
+
+.story-pagination[hidden] {
+  display: none;
+}
+
+.story-pagination button {
+  min-width: 6rem;
+}
+
 .story-item {
   display: flex;
   align-items: center;
@@ -603,7 +628,8 @@ body.player-mode #app {
   }
 
   .edit-choice-form,
-  .add-choice-form {
+  .add-choice-form,
+  .story-filters {
     grid-template-columns: 1fr;
   }
 

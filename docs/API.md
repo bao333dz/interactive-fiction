@@ -43,6 +43,9 @@ Optional query parameters:
 | `page` | 1-based page number; defaults to `1`. |
 | `perPage` | Results per page; defaults to `10`, maximum `100`. |
 
+`published` must be `true` or `false`. `q` searches story titles and summaries.
+Invalid pagination values or filters return `400`.
+
 `200` response:
 
 ```json
